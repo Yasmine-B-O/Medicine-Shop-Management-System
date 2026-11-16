@@ -20,11 +20,12 @@ public class OpenPdf {
             String filePath = PharmacyUtils.billPath + Id + ".pdf";
             File file = new File(filePath);
 
-            // Check if the file exists
+            // Check if the file exists at that exact location on the hard drive
             if (file.exists()) {
                 // Use Desktop to open the file
-                if (Desktop.isDesktopSupported()) {
-                    Desktop.getDesktop().open(file);
+                if (Desktop.isDesktopSupported()) {//checks if the current operating system supports the Desktop API
+                    Desktop.getDesktop().open(file);//gets the instance of the Desktop class for the
+                    //current environment then open the file
                 } else {
                     JOptionPane.showMessageDialog(null, "Desktop operations are not supported on this system.");
                 }

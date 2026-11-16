@@ -1,3 +1,4 @@
+package view;
 
 import dao.ConnectionProvider;
 import java.text.SimpleDateFormat;
