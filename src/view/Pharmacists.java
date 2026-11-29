@@ -2,21 +2,9 @@ package view;
 
 import javax.swing.JOptionPane;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
-
-/**
- *
- * @author saswat
- */
 public class Pharmacists extends javax.swing.JFrame {
     private String username ="";
 
-    /**
-     * Creates new form Pharmacists
-     */
     public Pharmacists() {
         initComponents();
     }

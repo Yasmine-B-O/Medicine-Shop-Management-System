@@ -1,5 +1,5 @@
 package view;
-
+import service.ExpiryService;
 import dao.ConnectionProvider;
 import javax.swing.JOptionPane;
 import java.sql.*;
@@ -18,95 +18,6 @@ public class Login extends javax.swing.JFrame {
         setLocationRelativeTo(null);
     }
 
-
-    
-    public class MedicineExpiryChecker {
-
-    public static void checkExpiryDates() {
-        try {
-            // Get the current date
-            LocalDate currentDate = LocalDate.now();
-            
-            // Define the expected format (yyyy-MM-dd)
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-            
-            // Create the connection to the database
-            Connection con = ConnectionProvider.getCon();
-            Statement st = con.createStatement();
-            
-            // Execute the SQL query to fetch all medicines
-            ResultSet rs = st.executeQuery("SELECT * FROM medicine");
-
-            StringBuilder expiryAlertMessage = new StringBuilder();
-            boolean isExpiryAlert = false;
-
-            while (rs.next()) {
-                // Retrieve the expiry date from the result set
-                String expDateString = rs.getString("expdate");
-
-                // Check if the expiry date is not null
-                if (expDateString != null && !expDateString.isEmpty()) {
-                    try {
-                        // Parse the expiry date from the string to a LocalDate object
-                        LocalDate expiryDate = LocalDate.parse(expDateString, formatter);
-
-                        // Check if the medicine expires within the next 30 days
-                        if (expiryDate.isBefore(currentDate.plusDays(30))) {
-                            String medicineName = rs.getString("name");
-                            expiryAlertMessage.append("Medicine: ").append(medicineName)
-                                    .append(" - Expiry Date: ").append(expDateString).append("\n");
-                            isExpiryAlert = true;
-                        }
-                    } catch (Exception e) {
-                        // Handle any invalid date formats gracefully (skip invalid dates)
-                        System.out.println("Invalid date format: " + expDateString);
-                    }
-                }
-            }
-
-            // Show the alert with medicines expiring soon
-            if (isExpiryAlert) {
-                JOptionPane.showMessageDialog(null, "The following medicines are expiring soon:\n" + expiryAlertMessage.toString(),
-                        "Expiry Alerts", JOptionPane.WARNING_MESSAGE);
-            } else {
-                JOptionPane.showMessageDialog(null, "No medicines are expiring soon.", "Expiry Check", JOptionPane.INFORMATION_MESSAGE);
-            }
-
-            // Close the database connection
-            st.close();
-            con.close();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-    public void checkLowStock() {
-            try {
-                Connection con = ConnectionProvider.getCon();
-                Statement st = con.createStatement();
-                int threshold = 10; // Low stock threshold
-                ResultSet rs = st.executeQuery("SELECT name, quantity FROM medicine WHERE quantity < " + threshold);
-
-                StringBuilder lowStockMedicines = new StringBuilder();
-                while (rs.next()) {
-                    lowStockMedicines.append("Medicine: ").append(rs.getString("name"))
-                            .append(", Stock: ").append(rs.getInt("quantity")).append("\n");
-                }
-
-                if (lowStockMedicines.length() > 0) {
-                    JOptionPane.showMessageDialog(null,
-                            "Low Stock Alert!\nThe following medicines are low on stock:\n\n" + lowStockMedicines,
-                            "Low Stock Alert", JOptionPane.WARNING_MESSAGE);
-                }
-
-                rs.close();
-                st.close();
-                con.close();
-            } catch (Exception e) {
-                JOptionPane.showMessageDialog(null, "Error checking low stock: " + e.getMessage());
-            }
-        }
-}
-    
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
@@ -183,7 +94,6 @@ public class Login extends javax.swing.JFrame {
             return;
         }
 
-        // --- Admin shortcut (kept for now; Day 7 will seed an Admin user in DB instead) ---
         if ("Admin".equals(username)) {
             if ("admin".equals(password)) {
                 setVisible(false);
@@ -205,7 +115,7 @@ public class Login extends javax.swing.JFrame {
             setVisible(false);
             new Pharmacists(u.getUsername()).setVisible(true);
 
-            MedicineExpiryChecker checker = new MedicineExpiryChecker();
+            ExpiryService checker = new ExpiryService();
             checker.checkExpiryDates();
             checker.checkLowStock();
         } catch (SQLException e) {
@@ -214,45 +124,33 @@ public class Login extends javax.swing.JFrame {
     }
 
     private void txtPasswordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPasswordActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtPasswordActionPerformed
+
+    }
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-        // TODO add your handling code here:
+
         int a = JOptionPane.showConfirmDialog(null,"Do you want to close the application","Select",JOptionPane.YES_NO_OPTION);
         if(a==0){
             System.exit(0);
         }
-    }//GEN-LAST:event_jButton2ActionPerformed
-
-    /**
-     * @param args the command line arguments
-     */
-    public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(Login.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(Login.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(Login.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(Login.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+    }
+    public static void initDatabase() {
+        try (Connection con = dao.ConnectionProvider.getCon();
+             Statement st = con.createStatement()) {
+            st.executeUpdate("CREATE DATABASE IF NOT EXISTS pharmacy_test");
+            st.executeUpdate("USE pharmacy_test");
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS appuser (appuser_pk INT AUTO_INCREMENT PRIMARY KEY, userRole VARCHAR(50), name VARCHAR(100), dob VARCHAR(20), mobileNumber VARCHAR(20), email VARCHAR(100), username VARCHAR(50) UNIQUE, password VARCHAR(50), address VARCHAR(255))");
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS medicine (medicine_pk INT AUTO_INCREMENT PRIMARY KEY, uniqueID VARCHAR(50) UNIQUE, name VARCHAR(100), companyName VARCHAR(100), quantity BIGINT, price BIGINT, expdate VARCHAR(20))");
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS bill (bill_pk INT AUTO_INCREMENT PRIMARY KEY, billId VARCHAR(50), billDate VARCHAR(20), totalPaid BIGINT, generatedBy VARCHAR(50), paymentMode VARCHAR(50), transactionId VARCHAR(100))");
+            st.executeUpdate("INSERT IGNORE INTO appuser (userRole, name, username, password) VALUES ('Admin', 'Super Admin', 'Admin', 'admin')");
+            System.out.println("Base de données initialisée !");
+        } catch (Exception e) {
+            System.out.println("Erreur : " + e.getMessage());
         }
-        //</editor-fold>
+    }
 
-        /* Create and display the form */
+    public static void main(String args[]) {
+        initDatabase();
         java.awt.EventQueue.invokeLater(new Runnable() {
             public void run() {
                 new Login().setVisible(true);
@@ -260,7 +158,6 @@ public class Login extends javax.swing.JFrame {
         });
     }
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
     private javax.swing.JLabel jLabel1;
@@ -269,5 +166,4 @@ public class Login extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel4;
     private javax.swing.JPasswordField txtPassword;
     private javax.swing.JTextField txtUsername;
-    // End of variables declaration//GEN-END:variables
 }

@@ -87,4 +87,5 @@ public class MedicineDAO {
         m.setExpDate(rs.getString("expdate"));
         return m;
     }
+
 }
