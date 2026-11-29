@@ -8,7 +8,7 @@ public class ConnectionProvider {
             return DriverManager.getConnection(
                     "jdbc:mysql://localhost:3306/pharmacy_test?useSSL=false",
                     "root",
-                    "Ritaj20061984"
+                    ""
             );
 
         } catch (ClassNotFoundException e) {
