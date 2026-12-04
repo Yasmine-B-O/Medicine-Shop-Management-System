@@ -99,7 +99,18 @@ public class UserDAO {
     private User map(ResultSet rs) throws SQLException {
         return map(rs, true);
     }
-
+    public boolean updateProfile(User u) throws SQLException {
+        String sql = "UPDATE appuser SET name=?, mobileNumber=?, email=?, address=? WHERE username=?";
+        try (Connection con = ConnectionProvider.getCon();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, u.getName());
+            ps.setString(2, u.getMobileNumber());
+            ps.setString(3, u.getEmail());
+            ps.setString(4, u.getAddress());
+            ps.setString(5, u.getUsername());
+            return ps.executeUpdate() == 1;
+        }
+    }
     private User map(ResultSet rs, boolean withPassword) throws SQLException {
         User u = new User();
         u.setAppuserId(rs.getInt("appuser_pk"));

@@ -221,6 +221,7 @@ public class AddUsers extends javax.swing.JFrame {
                 JOptionPane.showMessageDialog(null, "Username already exists.");
                 return;
             }
+            u.setPassword(PasswordHasher.hash(plainPassword));
             dao.insert(u);
             JOptionPane.showMessageDialog(null, "User added successfully");
             dispose();

@@ -150,7 +150,7 @@ public class Profile extends javax.swing.JFrame {
             return;
         }
         try {
-            new UserDAO().update(u);
+            new UserDAO().updateProfile(u);
             JOptionPane.showMessageDialog(null, "Profile successfully updated");
             dispose();
             util.NavigationManager.showProfile();
