@@ -20,3 +20,11 @@ nbproject/private/
 *.tmp
 .DS_Store
 Thumbs.db
+# Compiled output & build directories
+out/
+build/
+dist/
+target/
+*.class
+*.jar
+!lib/*.jar!lib/*.jar

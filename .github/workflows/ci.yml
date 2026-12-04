@@ -1,0 +1,111 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # only used to publish a release when a v* tag is pushed
+
+    # A throw-away MySQL used only by the tests (the DAO tests need a real database)
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: pharmacy_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      JUNIT_VERSION: 1.10.2
+      DB_URL: jdbc:mysql://127.0.0.1:3306/pharmacy_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: root
+      DB_PASSWORD: ci_root_password
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download the JUnit console launcher
+        run: |
+          mkdir -p ci-tools
+          curl -fsSL -o ci-tools/junit-console.jar \
+            "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/${JUNIT_VERSION}/junit-platform-console-standalone-${JUNIT_VERSION}.jar"
+
+      - name: Compile the application and the tests
+        run: |
+          mkdir -p out/classes out/test-classes
+          LIBS=$(ls lib/*.jar | tr '\n' ':')
+          javac -encoding UTF-8 -cp "$LIBS" -d out/classes $(find src -name '*.java')
+          javac -encoding UTF-8 -cp "out/classes:${LIBS}ci-tools/junit-console.jar" -d out/test-classes $(find test -name '*.java')
+
+      - name: Create the test database tables
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mysql-client
+          sed 's/pharmacy/pharmacy_test/g' database/schema.sql | mysql -h 127.0.0.1 -uroot -pci_root_password
+
+      - name: Run all tests
+        run: |
+          LIBS=$(ls lib/*.jar | tr '\n' ':')
+          java -Djava.awt.headless=true -jar ci-tools/junit-console.jar execute \
+            --class-path "out/classes:out/test-classes:${LIBS%:}" \
+            --scan-class-path out/test-classes \
+            --reports-dir test-reports
+
+      - name: Upload the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: test-reports
+
+      - name: Package the application
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/*) VERSION="$GITHUB_REF_NAME" ;;
+            *)           VERSION="${GITHUB_SHA::7}" ;;
+          esac
+          mkdir -p dist/lib
+          cp lib/*.jar dist/lib/
+          cp -r src/images out/classes/images
+          ENTRIES=$(cd dist && ls lib/*.jar | tr '\n' ' ')
+          printf 'Main-Class: main.MedicineShopManagementSystem\nClass-Path: %s\n' "$ENTRIES" > out/manifest.txt
+          jar cfm dist/MedicineShop.jar out/manifest.txt -C out/classes .
+          cp database/schema.sql config.properties.example dist/
+          (cd dist && zip -qr "../MedicineShop-${VERSION}.zip" .)
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Upload the packaged application
+        uses: actions/upload-artifact@v4
+        with:
+          name: MedicineShop-${{ env.VERSION }}
+          path: MedicineShop-${{ env.VERSION }}.zip
+
+      - name: Publish a GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MedicineShop-${{ env.VERSION }}.zip
+          generate_release_notes: true

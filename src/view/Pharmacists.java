@@ -3,8 +3,6 @@ import util.NavigationManager;
 import javax.swing.JOptionPane;
 
 public class Pharmacists extends BaseDashboard {
-    private String username ="";
-
     public Pharmacists(String tempUsername) {
         super(tempUsername);
         initComponents();
