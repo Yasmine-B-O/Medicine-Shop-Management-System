@@ -33,7 +33,7 @@ public class UserDAO {
     }
 
     public Optional<User> findByUsername(String username) throws SQLException {
-        String sql = "SELECT * FROM appuser WHERE username = ?";
+        String sql = "SELECT appuser_pk, userRole, name, dob, mobileNumber, email, username, password, address FROM appuser WHERE username = ?";
         try (Connection con = ConnectionProvider.getCon();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
@@ -57,48 +57,50 @@ public class UserDAO {
     }
 
 
-    public Optional<User> authenticate(String username, String password, String role) throws SQLException {
-        String sql = "SELECT * FROM appuser WHERE username=? AND password=? AND userRole=?";
-        try (Connection con = ConnectionProvider.getCon();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, username);
-            ps.setString(2, password);
-            ps.setString(3, role);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
-            }
-        }
-    }
 
     public List<User> findAll() throws SQLException {
-        String sql = "SELECT * FROM appuser ORDER BY name";
+        String sql = "SELECT appuser_pk, userRole, name, dob, mobileNumber, email, username, address FROM appuser ORDER BY name";
         List<User> users = new ArrayList<>();
         try (Connection con = ConnectionProvider.getCon();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) users.add(map(rs));
+            while (rs.next()) users.add(map(rs, false));
         }
         return users;
     }
 
-    public void updateProfile(User u) throws SQLException {
-        String sql = "UPDATE appuser SET name=?, mobileNumber=?, email=?, address=? " +
+    public boolean update(User u) throws SQLException {
+        String sql = "UPDATE appuser SET userRole=?, name=?, dob=?, mobileNumber=?, email=?, address=? " +
                 "WHERE username=?";
         try (Connection con = ConnectionProvider.getCon();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
-            ps.setString(1, u.getName());
-            ps.setString(2, u.getMobileNumber());
-            ps.setString(3, u.getEmail());
-            ps.setString(4, u.getAddress());
-            ps.setString(5, u.getUsername());
-            ps.executeUpdate();
+            ps.setString(1, u.getUserRole());
+            ps.setString(2, u.getName());
+            ps.setString(3, u.getDob());
+            ps.setString(4, u.getMobileNumber());
+            ps.setString(5, u.getEmail());
+            ps.setString(6, u.getAddress());
+            ps.setString(7, u.getUsername());
+            return ps.executeUpdate() == 1;
+        }
+    }
+    public boolean deleteById(int id) throws SQLException {
+        String sql = "DELETE FROM appuser WHERE appuser_pk = ?";
+        try (Connection con = ConnectionProvider.getCon();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            return ps.executeUpdate() == 1;
         }
     }
 
     private User map(ResultSet rs) throws SQLException {
+        return map(rs, true);
+    }
+
+    private User map(ResultSet rs, boolean withPassword) throws SQLException {
         User u = new User();
         u.setAppuserId(rs.getInt("appuser_pk"));
         u.setUserRole(rs.getString("userRole"));
@@ -107,7 +109,7 @@ public class UserDAO {
         u.setMobileNumber(rs.getString("mobileNumber"));
         u.setEmail(rs.getString("email"));
         u.setUsername(rs.getString("username"));
-        u.setPassword(rs.getString("password"));
+        if (withPassword) u.setPassword(rs.getString("password"));
         u.setAddress(rs.getString("address"));
         return u;
     }

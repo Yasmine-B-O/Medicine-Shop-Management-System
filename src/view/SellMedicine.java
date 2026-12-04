@@ -1,26 +1,25 @@
 package view;
 
-import dao.ConnectionProvider;
-import dao.MedicineDAO;
+import dao.DAOFactory;
+import model.CartItem;
 import model.Medicine;
 import service.BillExporter;
 import service.CsvExporter;
 import service.PdfExporter;
+import service.SalesService;
 
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableModel;
-import java.sql.*;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 public class SellMedicine extends javax.swing.JFrame {
 
     public String numberPattern = "^[0-9]*$";
-    private int finalTotalPrice = 0;
-    private String billId = "";
+    private long finalTotalPrice = 0;
     private String username = "";
 
     public SellMedicine() {
@@ -37,7 +36,7 @@ public class SellMedicine extends javax.swing.JFrame {
         DefaultTableModel model = (DefaultTableModel) medicineTable.getModel();
         model.setRowCount(0);
         try {
-            List<Medicine> list = new MedicineDAO().searchByNameOrId(nameOrUniqueId);
+            List<Medicine> list = DAOFactory.getMedicineDAO().searchByNameOrId(nameOrUniqueId);
             for (Medicine m : list) {
                 model.addRow(new Object[]{m.getUniqueId() + "- " + m.getName()});
             }
@@ -55,17 +54,8 @@ public class SellMedicine extends javax.swing.JFrame {
         txtTotalPrice.setText("");
     }
 
-    public String getUniqueID(String prefix){
-        return prefix + System.nanoTime();
-    }
-
-    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {
-        dispose(); // Ferme proprement la fenêtre
-    }
-
-    private void txtPricePerUnitActionPerformed(java.awt.event.ActionEvent evt) {
-        // Non utilisé
-    }
+    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) { dispose(); }
+    private void txtPricePerUnitActionPerformed(java.awt.event.ActionEvent evt) { }
 
     private void formComponentShown(java.awt.event.ComponentEvent evt) {
         medicineName("");
@@ -77,8 +67,7 @@ public class SellMedicine extends javax.swing.JFrame {
     }
 
     private void txtSearchKeyReleased(java.awt.event.KeyEvent evt) {
-        String search = txtSearch.getText();
-        medicineName(search);
+        medicineName(txtSearch.getText());
     }
 
     private void medicineTableMouseClicked(java.awt.event.MouseEvent evt) {
@@ -89,7 +78,7 @@ public class SellMedicine extends javax.swing.JFrame {
             String[] uniqueId = nameOrUniqueId.split("-", 0);
 
             if (uniqueId.length >= 2) {
-                Optional<Medicine> maybe = new MedicineDAO().findByUniqueId(uniqueId[0].trim());
+                Optional<Medicine> maybe = DAOFactory.getMedicineDAO().findByUniqueId(uniqueId[0].trim());
                 if (maybe.isPresent()) {
                     Medicine m = maybe.get();
                     txtUniqueId.setText(m.getUniqueId());
@@ -99,17 +88,13 @@ public class SellMedicine extends javax.swing.JFrame {
                     txtNoOfUnits.setText("");
                     txtTotalPrice.setText("");
                 }
-            } else {
-                JOptionPane.showMessageDialog(null, "Invalid format for Name or Unique ID!");
             }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null, "DB error: " + e.getMessage());
         }
     }
 
-    private void btnAddToCartKeyReleased(java.awt.event.KeyEvent evt) {
-        // Non utilisé
-    }
+    private void btnAddToCartKeyReleased(java.awt.event.KeyEvent evt) { }
 
     private void txtNoOfUnitsKeyReleased(java.awt.event.KeyEvent evt) {
         String noOfUnits = txtNoOfUnits.getText();
@@ -121,8 +106,7 @@ public class SellMedicine extends javax.swing.JFrame {
             }
             int totalPrice = Integer.parseInt(noOfUnits) * Integer.parseInt(price);
             txtTotalPrice.setText(String.valueOf(totalPrice));
-        }
-        else{
+        } else {
             txtTotalPrice.setText("");
         }
     }
@@ -132,15 +116,9 @@ public class SellMedicine extends javax.swing.JFrame {
         String uniqueID = txtUniqueId.getText();
 
         if (!noOfUnits.equals("") && !uniqueID.equals("")) {
-            String name = txtName.getText();
-            String companyName = txtCompanyName.getText();
-            String pricePerUnit = txtPricePerUnit.getText();
-            String totalPrice = txtTotalPrice.getText();
             int checkStock = 0;
-            int checkMedicineAlreadyExistInCart = 0;
-
             try {
-                Optional<Medicine> maybe = new MedicineDAO().findByUniqueId(uniqueID);
+                Optional<Medicine> maybe = DAOFactory.getMedicineDAO().findByUniqueId(uniqueID);
                 if (maybe.isPresent() && maybe.get().getQuantity() >= Integer.parseInt(noOfUnits)) {
                     checkStock = 1;
                 } else if (maybe.isPresent()) {
@@ -152,24 +130,20 @@ public class SellMedicine extends javax.swing.JFrame {
 
             if (checkStock == 1) {
                 DefaultTableModel dtm = (DefaultTableModel) cartTable.getModel();
+                int checkExist = 0;
 
-                // Check if already in cart
-                if (cartTable.getRowCount() != 0) {
-                    for (int i = 0; i < cartTable.getRowCount(); i++) {
-                        if (dtm.getValueAt(i, 0).toString().equals(uniqueID)) {
-                            checkMedicineAlreadyExistInCart = 1;
-                            JOptionPane.showMessageDialog(null, "Medicine already exists in cart");
-                            break;
-                        }
+                for (int i = 0; i < cartTable.getRowCount(); i++) {
+                    if (dtm.getValueAt(i, 0).toString().equals(uniqueID)) {
+                        checkExist = 1;
+                        JOptionPane.showMessageDialog(null, "Medicine already exists in cart");
+                        break;
                     }
                 }
 
-                // Add to cart
-                if (checkMedicineAlreadyExistInCart == 0) {
-                    dtm.addRow(new Object[]{uniqueID, name, companyName, pricePerUnit, noOfUnits, totalPrice});
-                    finalTotalPrice = finalTotalPrice + Integer.parseInt(totalPrice);
+                if (checkExist == 0) {
+                    dtm.addRow(new Object[]{uniqueID, txtName.getText(), txtCompanyName.getText(), txtPricePerUnit.getText(), noOfUnits, txtTotalPrice.getText()});
+                    finalTotalPrice += Long.parseLong(txtTotalPrice.getText());
                     lblFinalTotalPrice.setText(String.valueOf(finalTotalPrice));
-                    JOptionPane.showMessageDialog(null, "Added Successfully");
                 }
                 clearMedicineFields();
             }
@@ -180,105 +154,79 @@ public class SellMedicine extends javax.swing.JFrame {
 
     private void cartTableMouseClicked(java.awt.event.MouseEvent evt) {
         int index = cartTable.getSelectedRow();
-        int a = JOptionPane.showConfirmDialog(null, "Do you want to remove this Medicine", "Select", JOptionPane.YES_NO_OPTION);
+        if (index == -1) return;
+
+        int a = JOptionPane.showConfirmDialog(null, "Remove this Medicine?", "Select", JOptionPane.YES_NO_OPTION);
         if (a == 0) {
             TableModel model = cartTable.getModel();
-            String total = model.getValueAt(index, 5).toString();
-            finalTotalPrice = finalTotalPrice - Integer.parseInt(total);
+            finalTotalPrice -= Long.parseLong(model.getValueAt(index, 5).toString());
             lblFinalTotalPrice.setText(String.valueOf(finalTotalPrice));
             ((DefaultTableModel) cartTable.getModel()).removeRow(index);
         }
     }
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {
-        if (finalTotalPrice != 0) {
-            billId = getUniqueID("Bill-");
-
-            String[] paymentOptions = {"Cash", "Credit Card", "Debit Card", "UPI", "Net Banking"};
-            String paymentMode = (String) JOptionPane.showInputDialog(null, "Select Payment Mode:", "Payment", JOptionPane.QUESTION_MESSAGE, null, paymentOptions, paymentOptions[0]);
-            if(paymentMode == null){
-                return;
-            }
-            String transactionId = "N/A";
-
-            if (!paymentMode.equals("Cash")) {
-                transactionId = JOptionPane.showInputDialog("Enter Transaction ID:");
-                if (transactionId == null || transactionId.trim().isEmpty()) {
-                    JOptionPane.showMessageDialog(null, "Transaction ID required for " + paymentMode);
-                    return;
-                }
-            }
-
-            // TRANSACTION DATABASE
-            Connection con = null;
-            try {
-                con = ConnectionProvider.getCon();
-                con.setAutoCommit(false);
-
-                // 1. Update Stock (CORRIGÉ : on utilise PreparedStatement)
-                PreparedStatement psUpdate = con.prepareStatement("UPDATE medicine SET quantity = quantity - ? WHERE uniqueID = ?");
-                for (int i = 0; i < cartTable.getRowCount(); i++) {
-                    psUpdate.setInt(1, Integer.parseInt(cartTable.getValueAt(i, 4).toString()));
-                    psUpdate.setString(2, cartTable.getValueAt(i, 0).toString());
-                    psUpdate.executeUpdate();
-                }
-
-                // 2. Insert Bill
-                PreparedStatement psBill = con.prepareStatement("INSERT INTO bill(billId, billDate, totalPaid, generatedBy, paymentMode, transactionId) VALUES (?,?,?,?,?,?)");
-                psBill.setString(1, billId);
-                psBill.setString(2, new SimpleDateFormat("dd-MM-yyyy").format(new Date()));
-                psBill.setInt(3, finalTotalPrice);
-                psBill.setString(4, username);
-                psBill.setString(5, paymentMode);
-                psBill.setString(6, transactionId);
-                psBill.executeUpdate();
-
-                con.commit();
-            } catch (Exception e) {
-                if (con != null) {
-                    try {
-                        con.rollback();
-                        JOptionPane.showMessageDialog(null, "Erreur lors de la vente, tout a été annulé.");
-                    } catch (SQLException ex) { }
-                }
-                return;
-            } finally {
-                if (con != null) {
-                    try { con.setAutoCommit(true); con.close(); } catch (SQLException ex) { }
-                }
-            }
-
-            // EXPORTATION (Design Pattern Strategy)
-            List<BillExporter> exporters = List.of(new PdfExporter(), new CsvExporter());
-            for (BillExporter exporter : exporters) {
-                exporter.export(billId, finalTotalPrice, username, paymentMode, transactionId, cartTable.getModel());
-            }
-
-            dispose();
-            new SellMedicine(username).setVisible(true);
-        } else {
+        if (finalTotalPrice == 0) {
             JOptionPane.showMessageDialog(null, "Please add some medicine to cart");
+            return;
         }
-    }
 
-    public static void main(String args[]) {
+        String[] paymentOptions = {"Cash", "Credit Card", "Debit Card", "UPI", "Net Banking"};
+        String paymentMode = (String) JOptionPane.showInputDialog(null, "Select Payment Mode:", "Payment", JOptionPane.QUESTION_MESSAGE, null, paymentOptions, paymentOptions[0]);
+        if(paymentMode == null) return;
+
+        String transactionId = "N/A";
+        if (!paymentMode.equals("Cash")) {
+            transactionId = JOptionPane.showInputDialog("Enter Transaction ID:");
+            if (transactionId == null || transactionId.trim().isEmpty()) {
+                JOptionPane.showMessageDialog(null, "Transaction ID required.");
+                return;
+            }
+        }
+
+        // 1. Préparer le panier
+        List<CartItem> cartItems = new ArrayList<>();
+        for (int i = 0; i < cartTable.getRowCount(); i++) {
+            String uniqueID = cartTable.getValueAt(i, 0).toString();
+            int qty = Integer.parseInt(cartTable.getValueAt(i, 4).toString());
+            try {
+                Optional<Medicine> m = DAOFactory.getMedicineDAO().findByUniqueId(uniqueID);
+                m.ifPresent(medicine -> cartItems.add(new CartItem(medicine, qty)));
+            } catch (SQLException e) {
+                JOptionPane.showMessageDialog(null, "Erreur de lecture du médicament.");
+                return;
+            }
+        }
+
+        // 2. Appeler le Service (qui gère la transaction)
+        String billId;
         try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (Exception ex) {
-            java.util.logging.Logger.getLogger(SellMedicine.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+            SalesService salesService = new SalesService();
+            billId = salesService.processSale(cartItems, username, paymentMode, transactionId);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null, e.getMessage());
+            return;
         }
 
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new SellMedicine().setVisible(true);
+        // 3. Générer les exports
+        List<BillExporter> exporters = List.of(new PdfExporter(), new CsvExporter());
+        List<String> failedExports = new ArrayList<>();
+        for (BillExporter exporter : exporters) {
+            try {
+                exporter.export(billId, (int) finalTotalPrice, username, paymentMode, transactionId, cartTable.getModel());
+            } catch (Exception e) {
+                failedExports.add(exporter.getClass().getSimpleName() + ": " + e.getMessage());
             }
-        });
+        }
+
+        if (!failedExports.isEmpty()) {
+            JOptionPane.showMessageDialog(null, "La vente est sauvegardée (facture " + billId + ") mais certains fichiers n'ont pas pu être écrits:\n" + String.join("\n", failedExports));
+        }
+        dispose();
+        util.NavigationManager.showSellMedicine();
     }
+
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">
     private void initComponents() {
         jLabel1 = new javax.swing.JLabel();
         jSeparator1 = new javax.swing.JSeparator();
@@ -307,7 +255,7 @@ public class SellMedicine extends javax.swing.JFrame {
         jButton3 = new javax.swing.JButton();
         jLabel12 = new javax.swing.JLabel();
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setSize(1366, 768);
         getContentPane().setLayout(null);
@@ -483,6 +431,21 @@ public class SellMedicine extends javax.swing.JFrame {
         jLabel12.setBounds(10, 0, 1366, 768);
 
         pack();
+    }
+    // </editor-fold>
+
+    public static void main(String args[]) {
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (Exception ex) {
+            java.util.logging.Logger.getLogger(SellMedicine.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        java.awt.EventQueue.invokeLater(() -> new SellMedicine().setVisible(true));
     }
 
     // Variables declaration

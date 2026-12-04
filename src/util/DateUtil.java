@@ -3,12 +3,14 @@ package util;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 public final class DateUtil {
 
-    public static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
-    public static final DateTimeFormatter YMD = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-
+    public static final DateTimeFormatter DMY =
+            DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT);
+    public static final DateTimeFormatter YMD =
+            DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
     private DateUtil() { }
 
     public static LocalDate parseDob(String s) {

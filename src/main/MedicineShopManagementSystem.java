@@ -1,20 +1,23 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
- */
 package main;
 
-/**
- *
- * @author saswat
- */
+import javax.swing.UIManager;
+import view.Login;
+//UIManager is the class that manages the choice
 public class MedicineShopManagementSystem {
 
-    /**
-     * @param args the command line arguments
-     */
     public static void main(String[] args) {
-        // TODO code application logic here
+        // Optional: Nimbus look and feel (this is the block NetBeans put in each view's main)
+        try {
+            for (UIManager.LookAndFeelInfo info : UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            // keep the default look and feel
+        }
+
+        java.awt.EventQueue.invokeLater(() -> new Login().setVisible(true));
     }
-    
 }

@@ -5,8 +5,8 @@ import java.util.regex.Pattern;
 
 
 public final class UserValidator {
-    private static final Pattern EMAIL =
-            Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    private static final Pattern EMAIL = Pattern.compile(
+            "^[A-Za-z0-9]+([._%+-][A-Za-z0-9]+)*@([A-Za-z0-9]+(-[A-Za-z0-9]+)*\\.)+[A-Za-z]{2,}$");
 
     private static final Pattern MOBILE = Pattern.compile("^[0-9]{10}$");
     private static final Pattern DIGITS = Pattern.compile("^[0-9]+$");
@@ -28,8 +28,11 @@ public final class UserValidator {
     public static List<String> validateForInsert(User u) {
         List<String> errors = new ArrayList<>();
         if (isBlank(u.getName()))        errors.add("Name is required.");
-        if (isBlank(u.getDob()))         errors.add("Date of Birth is required.");
-        if (isBlank(u.getMobileNumber())) {
+        if (isBlank(u.getDob())) {
+            errors.add("Date of Birth is required.");
+        } else if (DateUtil.parseDob(u.getDob()) == null) {
+            errors.add("Date of Birth must be a valid date (dd-MM-yyyy).");
+        }        if (isBlank(u.getMobileNumber())) {
             errors.add("Mobile Number is required.");
         } else if (!isValidMobile(u.getMobileNumber())) {
             errors.add("Mobile Number must be 10 digits.");

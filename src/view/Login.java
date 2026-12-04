@@ -1,14 +1,17 @@
 package view;
-import service.ExpiryService;
-import dao.ConnectionProvider;
-import javax.swing.JOptionPane;
-import java.sql.*;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import dao.UserDAO;
-import model.User;
-import java.util.Optional;
 
+import dao.DAOFactory;
+import model.Role;
+import model.User;
+import model.Medicine;
+import service.ExpiryService;
+import util.PasswordHasher;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import javax.swing.JOptionPane;
+import util.NavigationManager;
 
 
 public class Login extends javax.swing.JFrame {
@@ -18,7 +21,6 @@ public class Login extends javax.swing.JFrame {
         setLocationRelativeTo(null);
     }
 
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
         jLabel1 = new javax.swing.JLabel();
@@ -94,33 +96,59 @@ public class Login extends javax.swing.JFrame {
             return;
         }
 
-        if ("Admin".equals(username)) {
-            if ("admin".equals(password)) {
-                setVisible(false);
-                new AdminDashboard(username).setVisible(true);   // pass username!
-                return;
-            }
-            JOptionPane.showMessageDialog(null, "Incorrect password for Admin.");
-            return;
-        }
-
         try {
-            UserDAO dao = new UserDAO();
-            Optional<User> maybe = dao.authenticate(username, password, "Pharmacist");
-            if (maybe.isEmpty()) {
-                JOptionPane.showMessageDialog(null, "Incorrect username or password for Pharmacist.");
+            Optional<User> maybe = DAOFactory.getUserDAO().findByUsername(username);
+            if (!maybe.isPresent() || !PasswordHasher.verify(password, maybe.get().getPassword())) {
+                JOptionPane.showMessageDialog(null, "Incorrect username or password.");
                 return;
             }
-            User u = maybe.get();
-            setVisible(false);
-            new Pharmacists(u.getUsername()).setVisible(true);
 
-            ExpiryService checker = new ExpiryService();
-            checker.checkExpiryDates();
-            checker.checkLowStock();
+            User u = maybe.get();
+            NavigationManager.setCurrentUser(u.getUsername());
+            if (Role.ADMIN.equals(u.getUserRole())) {
+                NavigationManager.showAdminDashboard(this);
+            } else {
+                NavigationManager.showPharmacistDashboard(this);
+                showStockAlerts();
+            }
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(null, "DB error: " + e.getMessage());
+            JOptionPane.showMessageDialog(null, "Could not reach the database: " + e.getMessage());
         }
+    }
+
+
+    /** Shows expiry and low-stock warnings to a pharmacist right after login. */
+    private void showStockAlerts() {
+        try {
+            List<Medicine> all = DAOFactory.getMedicineDAO().findAll();
+            LocalDate today = LocalDate.now();
+            StringBuilder msg = new StringBuilder();
+            appendSection(msg, "Already expired", ExpiryService.expired(all, today), false);
+            appendSection(msg, "Expiring within " + ExpiryService.EXPIRY_WARNING_DAYS + " days",
+                    ExpiryService.expiringSoon(all, today, ExpiryService.EXPIRY_WARNING_DAYS), false);
+            appendSection(msg, "Low stock (below " + ExpiryService.LOW_STOCK_THRESHOLD + ")",
+                    ExpiryService.lowStock(all, ExpiryService.LOW_STOCK_THRESHOLD), true);
+            int invalid = ExpiryService.invalidExpiry(all).size();
+            if (invalid > 0) {
+                msg.append("\n").append(invalid).append(" medicine(s) have a missing or invalid expiry date.\n");
+            }
+            if (msg.length() > 0) {
+                JOptionPane.showMessageDialog(null, msg.toString(), "Stock alerts", JOptionPane.WARNING_MESSAGE);
+            }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(null, "Could not check stock alerts: " + e.getMessage());
+        }
+    }
+
+    private void appendSection(StringBuilder msg, String title, List<Medicine> medicines, boolean showQuantity) {
+        if (medicines.isEmpty()) return;
+        msg.append(title).append(":\n");
+        for (Medicine m : medicines) {
+            msg.append("  - ").append(m.getName());
+            msg.append(showQuantity ? " (stock: " + m.getQuantity() + ")" : " (expires " + m.getExpDate() + ")");
+            msg.append("\n");
+        }
+        msg.append("\n");
     }
 
     private void txtPasswordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPasswordActionPerformed
@@ -134,29 +162,8 @@ public class Login extends javax.swing.JFrame {
             System.exit(0);
         }
     }
-    public static void initDatabase() {
-        try (Connection con = dao.ConnectionProvider.getCon();
-             Statement st = con.createStatement()) {
-            st.executeUpdate("CREATE DATABASE IF NOT EXISTS pharmacy_test");
-            st.executeUpdate("USE pharmacy_test");
-            st.executeUpdate("CREATE TABLE IF NOT EXISTS appuser (appuser_pk INT AUTO_INCREMENT PRIMARY KEY, userRole VARCHAR(50), name VARCHAR(100), dob VARCHAR(20), mobileNumber VARCHAR(20), email VARCHAR(100), username VARCHAR(50) UNIQUE, password VARCHAR(50), address VARCHAR(255))");
-            st.executeUpdate("CREATE TABLE IF NOT EXISTS medicine (medicine_pk INT AUTO_INCREMENT PRIMARY KEY, uniqueID VARCHAR(50) UNIQUE, name VARCHAR(100), companyName VARCHAR(100), quantity BIGINT, price BIGINT, expdate VARCHAR(20))");
-            st.executeUpdate("CREATE TABLE IF NOT EXISTS bill (bill_pk INT AUTO_INCREMENT PRIMARY KEY, billId VARCHAR(50), billDate VARCHAR(20), totalPaid BIGINT, generatedBy VARCHAR(50), paymentMode VARCHAR(50), transactionId VARCHAR(100))");
-            st.executeUpdate("INSERT IGNORE INTO appuser (userRole, name, username, password) VALUES ('Admin', 'Super Admin', 'Admin', 'admin')");
-            System.out.println("Base de données initialisée !");
-        } catch (Exception e) {
-            System.out.println("Erreur : " + e.getMessage());
-        }
-    }
 
-    public static void main(String args[]) {
-        initDatabase();
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new Login().setVisible(true);
-            }
-        });
-    }
+
 
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;

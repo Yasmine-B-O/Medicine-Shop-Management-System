@@ -28,7 +28,7 @@ public class MedicineDAO {
     }
 
     public Optional<Medicine> findByUniqueId(String uniqueId) throws SQLException {
-        String sql = "SELECT * FROM medicine WHERE uniqueID = ?";
+        String sql = "SELECT medicine_pk, uniqueID, name, companyName, quantity, price, expdate FROM medicine WHERE uniqueID = ?";
         try (Connection con = ConnectionProvider.getCon();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, uniqueId);
@@ -52,7 +52,7 @@ public class MedicineDAO {
     }
 
     public List<Medicine> findAll() throws SQLException {
-        String sql = "SELECT * FROM medicine ORDER BY name ASC";
+        String sql = "SELECT medicine_pk, uniqueID, name, companyName, quantity, price, expdate FROM medicine ORDER BY name ASC";
         List<Medicine> list = new ArrayList<>();
         try (Connection con = ConnectionProvider.getCon();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -63,7 +63,7 @@ public class MedicineDAO {
     }
 
     public List<Medicine> searchByNameOrId(String query) throws SQLException {
-        String sql = "SELECT * FROM medicine WHERE name LIKE ? OR uniqueID LIKE ?";
+        String sql = "SELECT medicine_pk, uniqueID, name, companyName, quantity, price, expdate FROM medicine WHERE name LIKE ? OR uniqueID LIKE ?";
         List<Medicine> list = new ArrayList<>();
         try (Connection con = ConnectionProvider.getCon();
              PreparedStatement ps = con.prepareStatement(sql)) {

@@ -1,0 +1,3 @@
+db.url=jdbc:mysql://localhost:3306/pharmacy?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Casablanca
+db.user=root
+db.password=CHANGE_ME

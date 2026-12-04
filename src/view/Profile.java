@@ -8,8 +8,6 @@ import model.User;
 import util.UserValidator;
 
 public class Profile extends javax.swing.JFrame {
-    public String emailpattern="^[a-zA-Z0-9]+[@]+[a-zA-Z0-9]+[.]+[a-zA-Z0-9]+$";
-    public String mobileNumberPattern="^[0-9]*$";
     private String username = "";
 
 
@@ -43,7 +41,7 @@ public class Profile extends javax.swing.JFrame {
         jButton2 = new javax.swing.JButton();
         jLabel8 = new javax.swing.JLabel();
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent evt) {
@@ -118,8 +116,7 @@ public class Profile extends javax.swing.JFrame {
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         // TODO add your handling code here:
-        setVisible(false);
-    }//GEN-LAST:event_jButton1ActionPerformed
+        dispose();    }//GEN-LAST:event_jButton1ActionPerformed
 
     private void formComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_formComponentShown
         try{
@@ -153,22 +150,15 @@ public class Profile extends javax.swing.JFrame {
             return;
         }
         try {
-            new UserDAO().updateProfile(u);
+            new UserDAO().update(u);
             JOptionPane.showMessageDialog(null, "Profile successfully updated");
             dispose();
-            new Profile(username).setVisible(true);
+            util.NavigationManager.showProfile();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null, "DB error: " + e.getMessage());
         }
     }
-    public static void main(String args[]) {
 
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new Profile().setVisible(true);
-            }
-        });
-    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton jButton1;

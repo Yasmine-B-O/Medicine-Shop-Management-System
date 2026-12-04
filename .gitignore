@@ -1,0 +1,22 @@
+# Local database credentials (keep config.properties.example tracked)
+config.properties
+
+# Compiled output & build directories
+out/
+build/
+dist/
+target/
+*.class
+*.jar
+
+# IDE & NetBeans local metadata
+.idea/
+*.iml
+nbproject/private/
+.vscode/
+
+# OS & temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

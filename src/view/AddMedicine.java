@@ -36,7 +36,7 @@ public class AddMedicine extends javax.swing.JFrame {
         txtEXP = new javax.swing.JTextField();
         jLabel9 = new javax.swing.JLabel();
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
@@ -142,7 +142,7 @@ public class AddMedicine extends javax.swing.JFrame {
             new MedicineDAO().insert(m);
             JOptionPane.showMessageDialog(null, "Medicine Added Successfully");
             dispose();
-            new AddMedicine().setVisible(true);
+            util.NavigationManager.showAddMedicine();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null, "DB Error: " + e.getMessage());
         }
@@ -152,13 +152,7 @@ public class AddMedicine extends javax.swing.JFrame {
         dispose();
     }
 
-    public static void main(String args[]) {
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new AddMedicine().setVisible(true);
-            }
-        });
-    }
+
 
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;

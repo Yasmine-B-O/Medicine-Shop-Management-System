@@ -1,6 +1,6 @@
 package view;
 
-import dao.MedicineDAO;
+import dao.DAOFactory;
 import model.Medicine;
 import util.MedicineValidator;
 
@@ -8,6 +8,7 @@ import javax.swing.JOptionPane;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+
 
 
 public class UpdateMedicine extends javax.swing.JFrame {
@@ -41,7 +42,7 @@ public class UpdateMedicine extends javax.swing.JFrame {
         jButton4 = new javax.swing.JButton();
         jLabel8 = new javax.swing.JLabel();
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 36)); // NOI18N
@@ -138,7 +139,7 @@ public class UpdateMedicine extends javax.swing.JFrame {
         }
 
         try {
-            Optional<Medicine> maybe = new MedicineDAO().findByUniqueId(uniqueId);
+            Optional<Medicine> maybe =DAOFactory.getMedicineDAO().findByUniqueId(uniqueId);
 
             if (maybe.isEmpty()) {
                 JOptionPane.showMessageDialog(null, "Medicine ID doesn't exist.");
@@ -192,40 +193,17 @@ public class UpdateMedicine extends javax.swing.JFrame {
         }
 
         try {
-            new MedicineDAO().update(m);
+            DAOFactory.getMedicineDAO().update(m);
             JOptionPane.showMessageDialog(null, "Medicine Updated successfully");
             dispose();
-            new UpdateMedicine().setVisible(true);
+            util.NavigationManager.showUpdateMedicine();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null, "DB error: " + e.getMessage());
         }
     }
 
 
-    public static void main(String args[]) {
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(UpdateMedicine.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(UpdateMedicine.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(UpdateMedicine.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(UpdateMedicine.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        }
 
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new UpdateMedicine().setVisible(true);
-            }
-        });
-    }
 
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;

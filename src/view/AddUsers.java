@@ -2,7 +2,7 @@ package view;
 
 import javax.swing.ImageIcon;
 import javax.swing.JOptionPane;
-
+import util.PasswordHasher;
 import dao.UserDAO;
 import model.User;
 import util.UserValidator;
@@ -10,8 +10,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 public class AddUsers extends javax.swing.JFrame {
-    public String emailpattern="^[a-zA-Z0-9]+[@]+[a-zA-Z0-9]+[.]+[a-zA-Z0-9]+$";
-    public String mobileNumberPattern="^[0-9]*$";
+
     public int checkUsername=0;
 
 
@@ -41,14 +40,13 @@ public class AddUsers extends javax.swing.JFrame {
         txtUsername = new javax.swing.JTextField();
         iconLabel = new javax.swing.JLabel();
         jLabel9 = new javax.swing.JLabel();
-        txtPassword = new javax.swing.JTextField();
-        jLabel10 = new javax.swing.JLabel();
+        txtPassword = new javax.swing.JPasswordField();        jLabel10 = new javax.swing.JLabel();
         txtAddress = new javax.swing.JTextField();
         jButton1 = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
         jLabel8 = new javax.swing.JLabel();
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
@@ -188,7 +186,7 @@ public class AddUsers extends javax.swing.JFrame {
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
         // TODO add your handling code here:
-        setVisible(false);
+        dispose();
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void txtUsernameActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtUsernameActionPerformed
@@ -198,6 +196,7 @@ public class AddUsers extends javax.swing.JFrame {
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {
         java.util.Date picked = dateDOB.getDate();
         String dob = (picked == null) ? "" : new java.text.SimpleDateFormat("dd-MM-yyyy").format(picked);
+        String plainPassword = new String(txtPassword.getPassword());
 
         User u = new User(
                 (String) comboUserRole.getSelectedItem(),
@@ -206,7 +205,7 @@ public class AddUsers extends javax.swing.JFrame {
                 txtMobileNumber.getText().trim(),
                 txtEmail.getText().trim(),
                 txtUsername.getText().trim(),
-                txtPassword.getText(),
+                plainPassword,
                 txtAddress.getText().trim()
         );
 
@@ -224,45 +223,15 @@ public class AddUsers extends javax.swing.JFrame {
             }
             dao.insert(u);
             JOptionPane.showMessageDialog(null, "User added successfully");
-            dispose();                                  // stop leaking windows
-            new AddUsers().setVisible(true);
+            dispose();
+            util.NavigationManager.showAddUsers();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null, "DB error: " + e.getMessage());
         }
     }
 
 
-    public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(AddUsers.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(AddUsers.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(AddUsers.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(AddUsers.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
 
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new AddUsers().setVisible(true);
-            }
-        });
-    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JComboBox<String> comboUserRole;
@@ -285,7 +254,7 @@ public class AddUsers extends javax.swing.JFrame {
     private javax.swing.JTextField txtEmail;
     private javax.swing.JTextField txtMobileNumber;
     private javax.swing.JTextField txtName;
-    private javax.swing.JTextField txtPassword;
+    private javax.swing.JPasswordField txtPassword;
     private javax.swing.JTextField txtUsername;
     // End of variables declaration//GEN-END:variables
 }
